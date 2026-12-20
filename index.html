@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<!-- Keep index.html beside m4-goodwood.jpg, m4-city.jpg and drift-broll.mp4.
+     On file:// choose the three files when prompted. No server is required.
+     Real-time recording targets 17 seconds. Actual Chrome encoding could not
+     be tested here because the browser blocked local file navigation. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>M4 Drift Lab · 01</title>
+<style>
+*{box-sizing:border-box}
+:root{--red:#ff5737;--line:#33373b;--muted:#adb3bb;--paper:#f5f3ec}
+body{margin:0;background:radial-gradient(ellipse at 25% 35%,#262c34,transparent 58%),#0d0f12;color:var(--paper);font:15px/1.5 Arial,sans-serif}
+main{min-height:100svh;display:grid;grid-template-columns:minmax(310px,min(49vh,480px)) minmax(350px,440px);justify-content:center;align-items:center;gap:clamp(26px,5vw,92px);padding:32px}
+figure{margin:0;position:relative;background:#101419;box-shadow:0 20px 70px #0009;overflow:hidden;border:1px solid #ffffff1c}
+canvas{display:block;width:100%;aspect-ratio:9/16}
+#empty{position:absolute;inset:0;padding:10%;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(155deg,#252f39,#101317 72%)}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+h1,h2{font:bold italic clamp(42px,5.3vw,76px)/1 Arial,sans-serif;letter-spacing:-.065em}
+h1{margin:10px 0 14px}
+em,b,output,a{color:var(--red)}
+small,.mono,output{font:600 12px/1.5 'Courier New',monospace;letter-spacing:.065em}
+small,.mono{text-transform:uppercase}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+p,details{font-size:14px;color:var(--muted)}
+p{margin:.55em 0}
+section{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+button,#save{display:inline-block;text-align:center;cursor:pointer;font:600 14px Arial,sans-serif;padding:12px 17px;border:1px solid #41474e;background:#1c2025;border-radius:6px;color:var(--paper);text-decoration:none}
+button:hover,#save:hover{filter:brightness(1.2)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+#record{background:var(--red);color:#110c08;border:0;padding:16px;width:100%}
+#save{margin-top:8px;width:100%;overflow-wrap:anywhere}
+#reset{padding:5px 10px;background:none;font-size:12px}
+input[type=range]{display:block;width:100%;margin:3px 0 10px;accent-color:var(--red);cursor:pointer}
+#seek{margin:13px 0}
+label{font-size:14px}
+#message{min-height:22px;font-size:13px}
+.error{color:#ffac89}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+summary{cursor:pointer;color:var(--paper);font-weight:bold}
+a{color:#ff947c;text-underline-offset:3px}
+#files button{padding:8px;font:13px monospace}
+#files .row{margin:8px 0;text-align:right;font-size:12px}
+#empty button{margin-top:16px}
+@media(max-width:780px){
+main{display:flex;flex-direction:column;gap:24px;padding:15px}
+figure{width:min(100%,42svh,460px)}
+article{width:min(100%,470px)}
+}
+</style>
+</head>
+<body>
+<main>
+<figure>
+<canvas id="film" width="1080" height="1920" aria-label="M4 drift photo sequence with a separate generic drift clip and illustrative telemetry"></canvas>
+<div id="empty">
+<small><b>01 &nbsp; / &nbsp; Media</b></small>
+<h2>DRIFT LAB</h2>
+<p id="loading">Checking the two photos and video…</p>
+<button class="pick">Select source files</button>
+</div>
+</figure>
+<article>
+<div class="row mono"><b>Motion study &nbsp; / &nbsp; 01</b><span>9:16 &nbsp; · &nbsp; Silent</span></div>
+<h1>M4 <em>Drift Lab</em></h1>
+<p>Two M4 photographs and a separate aerial drift clip. The car in the video is unidentified.</p>
+<section>
+<div class="row">
+<button id="play" disabled>Play</button>
+<button id="replay" disabled>↺ Replay</button>
+<span id="clock" class="mono">00.0 / 17.0</span>
+</div>
+<input id="seek" type="range" min="0" max="17" step="0.01" value="0" aria-label="Reel position in seconds" disabled>
+</section>
+<section>
+<div class="row"><span class="mono">Drift model</span><button id="reset">Reset</button></div>
+<p>Adjust the simulated run. The readings are illustrative, independent of the images and video. No measured data or machine learning.</p>
+<label class="row" for="power">Throttle <output id="p"></output></label>
+<input id="power" type="range" min="0" max="100" value="78">
+<label class="row" for="steer">Countersteer <output id="s"></output></label>
+<input id="steer" type="range" min="0" max="100" value="52">
+<label class="row" for="grip">Surface grip <output id="g"></output></label>
+<input id="grip" type="range" min="35" max="115" value="79">
+</section>
+<section>
+<button id="record" disabled>Export reel</button>
+<a id="save" hidden>Download</a>
+<p id="message" role="status" aria-live="polite">Loading media…</p>
+<small>1080 × 1920 &nbsp; / &nbsp; 30 fps target &nbsp; / &nbsp; 17 s</small>
+<p>Keep this tab visible during real-time recording. Timing and frame rate depend on your device. WebM may need conversion for Instagram.</p>
+</section>
+<details id="files">
+<summary>Source files</summary>
+<p>The page reads these filenames beside index.html. For a public GitHub Pages demo, omit standalone Pexels media and use the picker. On file:// select the originals if local access is blocked. Picked files stay on your device.</p>
+<div id="list"></div>
+<button class="pick">Select all three</button>
+<input id="picker" type="file" accept=".jpg,.jpeg,.mp4" multiple hidden>
+</details>
+<details>
+<summary>Credits, licenses &amp; model</summary>
+<p><a href="https://commons.wikimedia.org/wiki/File:Goodwood_edited-141_(53863379868).jpg" target="_blank" rel="noopener">Goodwood edited-141</a> · Michele Borioli, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Conor Shanahan’s G82 at Goodwood. Cropped, color graded, animated and overlaid with graphics.</p>
+<p><a href="https://www.pexels.com/photo/a-drifting-bmw-m4-13857903/" target="_blank" rel="noopener">A Drifting BMW M4</a> · Dimitrije Djekanovic. Animated crops and color treatment.</p>
+<p><a href="https://www.pexels.com/video/aerial-view-of-blue-car-at-drift-event-28927812/" target="_blank" rel="noopener">Aerial View of Blue Car at Drift Event</a> · Djimmer Koster. Generic B-roll, model unverified. Trimmed, reframed, graded and muted.</p>
+<p>Both Pexels works use the <a href="https://www.pexels.com/license/" target="_blank" rel="noopener">Pexels License</a>. Publish the creative edit, keep standalone Pexels originals out of public repositories, and avoid advertising with visible brands. Include these credits and links in the Reel caption.</p>
+<p>Independent project. No affiliation with or endorsement by BMW, sponsors, photographers or drivers.</p>
+<p>The model integrates speed, yaw rate and sideslip at 120 Hz through scripted bends. Grip limits how fast the travel direction can turn. Throttle adds drive and rotation, while countersteer damps the slide. The chart tracks signed sideslip, the angle between the body and the direction of motion.</p>
+</details>
+</article>
+</main>
+<script>
+"use strict";
+(()=>{
+const $=id=>document.getElementById(id);
+const W=1080,H=1920,T=17,FPS=30,HZ=120,IN=8.2,OUT=12.2;
+const canvas=$("film"), c=canvas.getContext("2d",{alpha:false});
+const names=["m4-goodwood.jpg","m4-city.jpg","drift-broll.mp4"];
+const sources=[null,null,null],urls=[],marks=[],versions=[0,0,0];
+const knobs=[$("power"),$("steer"),$("grip")];
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const mix=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t*t*(3-2*t);
+const ramp=(a,b,t)=>ease(clamp((t-a)/(b-a)));
+const cuts=[0,3.4,5.2,IN,OUT,14.2,T];
+const ink="#090d13",red="#ff5737",paper="#fffaf0",mist="#c3cbd4";
+let t=0,playing=false,ready=false,last=0,base=0,run=null,download="",chosen=-1;
+let series=[],graphMax=40,activeVideo=false,playToken=0;
+const video=()=>sources[2];
+const status=(msg,bad=false)=>{
+ $("message").textContent=msg;
+ $("message").classList.toggle("error",bad);
+};
+
+// Signed angles are in radians internally. This reduced model has no
+// connection to pixels, EXIF data or the motion of the recorded car.
+function rebuild(){
+ const [drive,correction,mu]=knobs.map(k=>+k.value/100);
+ $("p").textContent=Math.round(drive*100)+"%";
+ $("s").textContent=Math.round(correction*100)+"%";
+ $("g").textContent=mu.toFixed(2)+" μ";
+ const step=1/HZ,deg=180/Math.PI;
+ let speed=19,slip=0,yaw=0;
+ series=[];
+ for(let i=0;i<=HZ*T;i++){
+  const u=i*step;
+  const bend=(a,b)=>ramp(a,a+.85,u)-ramp(b-1,b,u);
+  const turn=.98*bend(.1,4.9)-.91*bend(4.45,8.7)+bend(8.35,13)-.82*bend(12.75,16.45);
+  const gas=drive*(.55+.45*Math.abs(turn));
+  const force=clamp((gas+.28*Math.abs(turn)-.64*mu)*1.95);
+  const limit=9.81*mu/Math.max(5,speed);
+  const target=turn*(.38+.68*force)-slip*(.33+1.32*correction);
+  yaw+=(target-yaw)*step/.26;
+  const directionRate=limit*Math.tanh((yaw+slip*1.65)/limit);
+  slip+=step*(yaw-directionRate-.55*slip**3);
+  speed=clamp(speed+step*(5.4*gas-.004*speed*speed-1.1-4.8*Math.abs(slip)),6,42);
+  series.push({speed:speed*3.6,slip:slip*deg,yaw:yaw*deg});
+ }
+ graphMax=Math.max(40,...series.map(v=>Math.abs(v.slip)));
+ if(ready&&!run)paint(t);
+}
+function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+function line(x,y,X,Y,col,width=2){
+ c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.lineWidth=width;c.strokeStyle=col;c.stroke();
+}
+function type(str,x,y,size,col=paper,align="left",font="700"){
+ c.fillStyle=col;c.textAlign=align;c.font=font+" "+size+"px Arial, sans-serif";c.fillText(str,x,y);
+}
+function label(str,x,y,size=26,col=mist,align="left"){
+ c.fillStyle=col;c.textAlign=align;c.font="bold "+size+"px 'Courier New',monospace";c.fillText(str,x,y);
+}
+function title(str,y,width){
+ c.save();c.font="900 204px Arial, sans-serif";
+ const scale=Math.min(1.45,width/c.measureText(str).width);
+ c.translate(57,y);c.transform(scale,0,-.16,1,0,0);
+ type(str,0,0,204,paper,"left","900");c.restore();
+}
+function shade(y,end,stops){
+ const g=c.createLinearGradient(0,y,0,end);
+ for(const [n,color] of stops)g.addColorStop(n,color);
+ rect(0,y,W,end-y,g);
+}
+function telemetry(time){
+ const v=series[Math.round(time*HZ)];
+ const x=76,w=900,y=1456;
+ label("ILLUSTRATIVE TELEMETRY",x,1205,27,red);
+ line(493,1196,x+w,1196,"#52606b");
+ const values=[["SLIP",v.slip.toFixed(1)+"°"],["YAW RATE",v.yaw.toFixed(1)+"°/s"],["KM/H",Math.round(v.speed)]];
+ values.forEach(([k,n],i)=>{
+  label(k,x+i*319,1266,27);
+  type(n,x+i*319-3,1350,i===1?66:78,i?paper:red,"left","italic 800");
+ });
+ const point=i=>y-59*series[i].slip/graphMax;
+ c.save();c.translate(x,0);
+ for(let i=0;i<=17;i++)line(i*w/17,y-62,i*w/17,y+62,"#ffffff14");
+ line(0,y,w,y,"#ffffff45");
+ c.beginPath();
+ for(let i=0;i<series.length;i+=4)c.lineTo(w*i/(T*HZ),point(i));
+ c.lineJoin="round";c.lineWidth=5;c.strokeStyle="#68717c";c.stroke();
+ const pos=w*time/T,py=point(Math.round(time*HZ));
+ c.save();c.beginPath();c.rect(0,y-70,pos,140);c.clip();
+ c.beginPath();for(let i=0;i<series.length;i+=4)c.lineTo(w*i/(T*HZ),point(i));
+ c.strokeStyle=red;c.stroke();c.lineTo(w,y);c.lineTo(0,y);c.closePath();c.fillStyle="#ff573732";c.fill();
+ c.restore();
+ line(pos,y-62,pos,y+62,paper,2);
+ c.fillStyle=paper;c.beginPath();c.arc(pos,py,8,0,Math.PI*2);c.fill();
+ c.restore();
+ label("BODY SLIP  /  DEG",x,1554,23);
+ label("SIMULATED",x+w,1554,23,mist,"right");
+}
+const shots=[
+ ["M4 DRIFT","G82    /    GOODWOOD",0],
+ ["TURN IN","M4    /    FRONT AXLE",0],
+ ["ROTATION","M4    /    CITY RUN",1],
+ ["B-ROLL","GENERIC DRIFT   /   MODEL UNVERIFIED",2],
+ ["EXIT","M4    /    REAR AXLE",1],
+ ["M4 DRIFT","G82    /    GOODWOOD",0]
+];
+const credits=[
+ ["GOODWOOD EDITED-141   /   MICHELE BORIOLI","CC BY 2.0   ·   CROPPED + GRADED   ·   COMMONS"],
+ ["CITY   /   DIMITRIJE DJEKANOVIC","PEXELS   ·   CROPPED + GRADED"],
+ ["AERIAL   /   DJIMMER KOSTER","PEXELS   ·   TRIMMED + REFRAMED"]
+];
+const follow=[[.48,.71],[.56,.69],[.61,.61],[.62,.51],[.58,.45],[.51,.40],
+ [.45,.41],[.403,.46],[.38,.54],[.38,.65],[.42,.78]];
+function framing(i,u){
+ const k=.42*u+.58*ease(u);
+ switch(i){
+  case 0:return [1.12+.15*k,.47+.028*k,.55];
+  case 1:return [2.95-.66*k,.708-.138*k,.60+.033*k];
+  case 2:return [2.85-.64*k,.426+.038*k,.785];
+  case 3:{
+   const a=Math.min(9,Math.floor(u*10)),b=u*10-a;
+   return [2.82+.23*Math.sin(Math.PI*u),...follow[a].map((v,n)=>mix(v,follow[a+1][n],b))];
+  }
+  case 4:return [3.05+.34*k,.36+.085*k,.78];
+  default:return [1.12+.66*(1-k)**2,.47+.112*(1-k)**2,.55];
+ }
+}
+function paint(time){
+ time=clamp(time,0,T);
+ const shot=time===T?5:cuts.findIndex(v=>v>time)-1;
+ const [heading,caption,id]=shots[shot],src=sources[id];
+ const age=time-cuts[shot],u=age/(cuts[shot+1]-cuts[shot]);
+ const [zoom,fx,fy]=framing(shot,u);
+ const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;
+ const dw=W*zoom,dh=dw*sh/sw;
+ const x=clamp(540-dw*fx,W-dw,0),y=clamp(850-dh*fy,1210-dh,455);
+ c.save();
+ rect(0,0,W,H,ink);
+ const glow=c.createRadialGradient(850,93,20,850,93,810);
+ glow.addColorStop(0,"#202c3d");glow.addColorStop(1,ink);
+ rect(0,0,W,545,glow);
+ c.save();c.beginPath();c.rect(0,455,W,755);c.clip();
+ c.drawImage(src,x,y,dw,dh);
+ rect(0,455,W,755,"#08244b1c");
+ shade(455,683,[[0,ink],[.26,"#090d13ba"],[1,"#090d1300"]]);
+ shade(1008,1210,[[0,"#090d1300"],[.55,"#090d1360"],[1,ink]]);
+ c.restore();
+ shade(225,456,[[0,"#090d1300"],[1,ink]]);
+ if(shot&&age<.18)rect(0,455,W,755,"rgba(255,223,195,"+(.19*(1-age/.18)**3)+")");
+ const lift=shot?22*(1-ramp(0,.34,age)):0;
+ rect(76,165,45,22,red);
+ label(id===2?"DRIFT EVENT   /   GENERIC":"MOTION STUDY   /   M4",142,186,29,paper);
+ label("0"+(shot+1)+"  /  06",976,186,26,mist,"right");
+ title(heading,382+lift,906);
+ label(caption,76,456+lift,30,id===2?"#ff795b":mist);
+ rect(76,504,900,3,"#ffffff33");
+ rect(76,504,900*u,4,red);
+ telemetry(time);
+ const credit=credits[id];
+ label(credit[0],76,1637,25,paper);
+ label(credit[1],76,1679,23);
+ if(!id)label("creativecommons.org/licenses/by/2.0/",76,1720,22);
+ c.restore();
+ $("clock").textContent=time.toFixed(1).padStart(4,"0")+" / 17.0";
+ $("seek").value=time;
+}
+const formats=["video/mp4;codecs=avc1.42E028","video/mp4;codecs=avc1.4D4028","video/mp4",
+ "video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].filter(m=>{
+ try{return !!canvas.captureStream&&!!window.MediaRecorder&&MediaRecorder.isTypeSupported(m)}
+ catch{return false}
+});
+const extension=m=>m.includes("mp4")?"MP4":"WebM";
+function controls(){
+ const lock=!!run;
+ for(const e of [...knobs,$("reset"),$("picker"),...document.querySelectorAll(".pick,#list button")])e.disabled=lock;
+ for(const e of [$("play"),$("replay"),$("seek")])e.disabled=lock||!ready;
+ $("play").textContent=playing?"Pause":"Play";
+ $("record").disabled=!ready||!formats.length;
+ $("record").textContent=lock?"Cancel export":formats.length?"Export reel  ↓  "+extension(formats[0]):"Recorder unavailable";
+}
+function stopVideo(){
+ playToken++;
+ activeVideo=false;
+ if(video())video().pause();
+}
+function halt(){
+ playing=false;stopVideo();controls();
+}
+function problem(message){
+ if(run)cancel(message);
+ else{halt();status(message,true)}
+}
+function syncClip(time){
+ const v=video(),inside=time>=IN&&time<OUT;
+ if(!inside){
+  if(activeVideo){
+   stopVideo();
+   if(run&&run.samples<30)throw Error("Insufficient video frames. Try a smaller local MP4.");
+  }
+  if(!v.seeking&&v.currentTime>.005)v.currentTime=0;
+  return;
+ }
+ const desired=Math.min(v.duration-.05,(time-IN)*rate());
+ if(!playing&&!run){
+  if(Math.abs(v.currentTime-desired)>.001)v.currentTime=desired;
+  return;
+ }
+ if(!activeVideo){
+  activeVideo=true;
+  const token=++playToken;
+  v.playbackRate=rate();
+  if(Math.abs(v.currentTime-desired)>.09)v.currentTime=desired;
+  v.play().catch(e=>{if(token===playToken)problem("Video playback failed. "+e.message)});
+ }
+ if(run){
+  if(v.error||v.readyState<2||Math.abs(v.currentTime-desired)>.34)
+   throw Error("Video fell behind. Try a smaller local MP4 and record again.");
+  if(!v.seeking&&v.currentTime>run.videoTime+.01){
+   run.videoTime=v.currentTime;run.samples++;
+  }
+ }else if(Math.abs(v.currentTime-desired)>.18&&!v.seeking)v.currentTime=desired;
+}
+function rate(){return Math.min(1,(video().duration-.065)/(OUT-IN))}
+function seekTo(n){
+ t=clamp(n,0,T);base=performance.now()-t*1000;
+ try{syncClip(t);paint(t)}catch(e){problem(e.message)}
+}
+function start(n){
+ if(!ready||run)return;
+ if($("message").classList.contains("error")&&formats.length)status("Playing preview");
+ playing=true;last=-1;seekTo(n);controls();
+}
+$("play").onclick=()=>playing?halt():start(t>=T?0:t);
+$("replay").onclick=()=>start(0);
+$("seek").oninput=()=>{halt();seekTo(+$("seek").value)};
+knobs.forEach(k=>k.oninput=rebuild);
+$("reset").onclick=()=>{knobs.forEach(k=>k.value=k.defaultValue);rebuild()};
+
+// The first frame is painted before capture and repainted after start().
+// The wall clock never waits for MediaRecorder.onstart or a video event.
+function loop(){
+ requestAnimationFrame(loop);
+ if(!ready||(!playing&&run?.phase!=="record"))return;
+ const elapsed=(performance.now()-base)/1000;
+ if(elapsed>=T){
+  if(run)finish(run);
+  else{halt();seekTo(T)}
+  return;
+ }
+ const frame=Math.floor(elapsed*FPS+1e-7);
+ if(frame===last)return;
+ last=frame;t=frame/FPS;
+ try{
+  syncClip(t);paint(t);
+  if(run){
+   run.frames++;
+   if(frame%15===0)status("Recording "+run.format+" · "+Math.floor(t/T*100)+"% · Keep tab visible");
+  }
+ }catch(e){problem(e.message)}
+}
+function waitFor(el,event,check,ms=16000){
+ return new Promise((resolve,reject)=>{
+  const done=err=>{
+   clearTimeout(timeout);
+   el.removeEventListener(event,ok);el.removeEventListener("error",bad);
+   if(err)reject(Error(err));else resolve();
+  };
+  const ok=()=>{if(check())done()};
+  const bad=()=>done("Cannot decode the selected media.");
+  const timeout=setTimeout(()=>done("Media loading timed out."),ms);
+  el.addEventListener(event,ok);el.addEventListener("error",bad);
+  if(el.error)bad();else ok();
+ });
+}
+async function load(i,file){
+ const version=++versions[i];
+ ready=false;halt();
+ $("empty").hidden=false;$("loading").textContent="Checking source media…";
+ marks[i].textContent="Loading…";marks[i].className="";
+ sources[i]=null;
+ if(urls[i])URL.revokeObjectURL(urls[i]);
+ urls[i]="";
+ status("Checking files…");
+ try{
+  let src="./"+names[i];
+  if(!file&&location.protocol!=="file:"){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+   try{
+    const response=await fetch(src,{signal:controller.signal});
+    if(!response.ok)throw Error("HTTP "+response.status);
+    file=await response.blob();
+   }finally{clearTimeout(timer)}
+  }
+  if(version!==versions[i])return;
+  if(file)src=urls[i]=URL.createObjectURL(file);
+  let asset;
+  if(i<2){
+   asset=new Image();asset.src=src;
+   await waitFor(asset,"load",()=>asset.complete&&asset.naturalWidth>0);
+   if(asset.decode)await asset.decode();
+  }else{
+   asset=document.createElement("video");
+   asset.muted=true;asset.defaultMuted=true;asset.playsInline=true;asset.preload="auto";
+   asset.src=src;asset.load();
+   await waitFor(asset,"canplay",()=>asset.readyState>=3);
+   if(!Number.isFinite(asset.duration)||asset.duration<3.8)throw Error("Select the four-second original.");
+  }
+  if(version!==versions[i])return;
+  const check=document.createElement("canvas").getContext("2d");
+  check.drawImage(asset,0,0,1,1);check.getImageData(0,0,1,1);
+  if(i===2){
+   asset.onseeked=()=>{if(ready&&!playing&&!run&&video()===asset)paint(t)};
+   asset.onerror=()=>{if(video()===asset)problem("Video decoding failed. Choose the MP4 again.")};
+  }
+  sources[i]=asset;
+  marks[i].textContent=i<2?asset.naturalWidth+" × "+asset.naturalHeight:asset.duration.toFixed(2)+" s";
+ }catch(e){
+  if(version!==versions[i])return;
+  marks[i].textContent=e.name==="SecurityError"?"Local access blocked":e.message;
+  marks[i].className="error";$("files").open=true;
+ }
+ if(version!==versions[i])return;
+ ready=sources.every(Boolean);
+ $("empty").hidden=ready;controls();
+ if(ready){
+  $("files").open=false;
+  status(formats.length?"Ready · "+extension(formats[0])+" preferred":"Preview only. Use Chrome for recording.",!formats.length);
+  start(0);
+ }else{
+  const missing=names.filter((_,j)=>!sources[j]).join(", ");
+  $("loading").textContent="Select "+missing+" below or choose all three originals.";
+  status("Waiting for "+missing,true);
+ }
+}
+function pick(i){
+ chosen=i;const p=$("picker");p.value="";p.multiple=i<0;
+ p.accept=i<0?".jpg,.jpeg,.mp4":i===2?".mp4":".jpg,.jpeg";p.click();
+}
+document.querySelectorAll(".pick").forEach(b=>b.onclick=()=>pick(-1));
+$("picker").onchange=e=>{
+ if(run)return;
+ for(const f of e.target.files){
+  const n=f.name.toLowerCase();
+  let i=chosen<0?names.indexOf(n):chosen;
+  if(i<0)i=/goodwood|53863379868/.test(n)?0:/13857903|djekanovic/.test(n)?1:/\.mp4$/.test(n)?2:-1;
+  if(i>=0)load(i,f);
+  else{$("files").open=true;status("Choose "+f.name+" with the matching filename button.",true)}
+ }
+};
+
+function release(r){
+ clearTimeout(r.deadline);clearTimeout(r.watch);
+ if(r.stream)r.stream.getTracks().forEach(track=>track.stop());
+ stopVideo();
+ run=null;controls();
+}
+function cancel(reason){
+ const r=run;if(!r)return;
+ r.aborted=true;
+ if(r.rec&&r.rec.state!=="inactive")try{r.rec.stop()}catch{}
+ release(r);status(reason,true);
+}
+function finish(r){
+ if(run!==r||r.phase!=="record")return;
+ if(r.samples<30||r.videoTime<3.38)return cancel("Too few video updates. Close busy tabs and retry.");
+ if(performance.now()-base>T*1000+420)return cancel("Recording clock stalled. Please retry.");
+ r.phase="stop";clearTimeout(r.deadline);
+ status("Finishing video…");
+ r.watch=setTimeout(()=>{if(run===r)cancel("Encoder did not finish.")},12000);
+ try{r.rec.stop()}catch(e){cancel(e.message)}
+}
+async function complete(r){
+ if(r!==run||r.aborted)return;
+ if(r.phase!=="stop")return cancel("The recorder stopped early.");
+ try{
+  const raw=new Blob(r.parts);
+  if(raw.size<4096)throw Error("No usable video was produced.");
+  const h=new Uint8Array(await raw.slice(0,12).arrayBuffer());
+  if(run!==r)return;
+  const ext=String.fromCharCode(...h.slice(4,8))==="ftyp"?"mp4":
+   h[0]===26&&h[1]===69&&h[2]===223&&h[3]===163?"webm":"";
+  if(!ext)throw Error("Unrecognized video container. No file saved.");
+  const blob=raw.slice(0,raw.size,"video/"+ext);
+  if(download)URL.revokeObjectURL(download);
+  download=URL.createObjectURL(blob);
+  const a=$("save");
+  a.href=download;a.download="drift-lab-1080x1920."+ext;
+  a.textContent="Download "+extension(ext)+" · "+(blob.size/1048576).toFixed(1)+" MB";
+  a.hidden=false;
+  release(r);seekTo(T);
+  const slow=r.frames<T*FPS*.9;
+  status("Export ready · "+extension(ext)+(slow?" · Reduced frame rate":" · Silent"),slow);
+  a.click();
+ }catch(e){if(run===r)cancel(e.message)}
+}
+async function record(){
+ if(run)return cancel("Export cancelled.");
+ if(!ready||!formats.length)return;
+ if(document.hidden)return status("Make this tab visible before recording.",true);
+ halt();
+ const v=video(),r={phase:"prepare",parts:[],frames:1,samples:0,videoTime:-1};
+ run=r;controls();$("save").hidden=true;
+ status("Preparing video and checking the encoder…");
+ r.watch=setTimeout(()=>{if(run===r)cancel("Video preparation timed out.")},12000);
+ try{
+  if(v.seeking||v.currentTime>.001)v.currentTime=0;
+  if(v.seeking)await waitFor(v,"seeked",()=>!v.seeking,8000);
+  if(v.readyState<3)await waitFor(v,"canplay",()=>v.readyState>=3,8000);
+  if(run!==r)return;
+  t=0;paint(0);
+  r.stream=canvas.captureStream(FPS);
+  const track=r.stream.getVideoTracks()[0];
+  if(!track||track.readyState!=="live")throw Error("No live canvas track.");
+  track.onended=()=>{if(run===r&&r.phase==="record")cancel("Canvas capture was interrupted.")};
+  for(const mimeType of formats){
+   try{
+    const rec=new MediaRecorder(r.stream,{mimeType,videoBitsPerSecond:14000000});
+    rec.ondataavailable=e=>{if(e.data.size&&run===r&&r.rec===rec)r.parts.push(e.data)};
+    rec.onerror=e=>{if(run===r&&r.rec===rec)cancel(e.error?.message||"Video encoder failed.")};
+    rec.onstop=()=>{if(r.rec===rec)complete(r)};
+    rec.start(1000);r.rec=rec;r.format=extension(rec.mimeType||mimeType);break;
+   }catch(e){r.reason=e.message}
+  }
+  if(!r.rec)throw Error(r.reason||"No working encoder.");
+  clearTimeout(r.watch);
+  base=performance.now();last=0;r.phase="record";
+  paint(0);track.requestFrame?.();
+  status("Recording "+r.format+" · Keep this tab visible");
+  r.deadline=setTimeout(()=>finish(r),Math.max(0,T*1000-(performance.now()-base)));
+ }catch(e){if(run===r)cancel("Export failed. "+e.message)}
+}
+$("record").onclick=record;
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden)return;
+ if(run)cancel("Export cancelled because the tab was hidden.");
+ else if(playing)halt();
+});
+window.addEventListener("pagehide",()=>{
+ if(run)cancel("Recording stopped.");
+});
+rebuild();
+names.forEach((name,i)=>{
+ const row=document.createElement("div"),button=document.createElement("button");
+ row.className="row";button.textContent=name;button.onclick=()=>pick(i);
+ marks[i]=document.createElement("span");row.append(button,marks[i]);$("list").append(row);
+});
+controls();
+requestAnimationFrame(loop);
+names.forEach((_,i)=>load(i));
+})();
+</script>
+</body>
+</html>
